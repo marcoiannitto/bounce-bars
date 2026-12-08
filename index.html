@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bounce Bars</title>
+<meta name="claude:search" content="A freestyle rap practice game. A boom bap beat plays while a ball bounces across rows of drum pads and lands on a rhyme word at the end of every bar, so the player raps a line that ends on that word. Choose English or Italian rhymes, boom bap, lo-fi, trap, reggae one drop, dancehall, ragga jungle or steppers beats or your own track, rhyme schemes like AABB, ABAB, ABBA and XAXA with internal and multisyllable rhymes, tempo and session length. Looks like a warm grey beat machine with lit pads.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff5a36">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, confident, a practice tool you pick up every day
+   IDEA: a hardware beat machine (sampler pads) that teaches you to flow
+   PICTURE: the pad grid itself, with a ball hopping pad to pad on the beat
+   COLOUR and TYPE: warm machine grey, charcoal ink, tomato accent; Archivo 900 + 500
+   LAYOUT: modest title, the machine filling the first screen, controls under the screen */
+:root{color-scheme:light dark;--bg:light-dark(#e6e0d3,#141311);--body:light-dark(#f5f1e8,#22201d);--ink:light-dark(#1b1a18,#f1ece2);--mute:light-dark(#6b655a,#a49e93);--pad:light-dark(#dcd5c6,#33302b);--padEdge:light-dark(#c6beab,#1b1a17);--acc:#ff5a36;--R:68px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:720px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,14px) 48px}
+h1{font-weight:900;font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:6px 0 18px;font-size:16px}
+</style>
+<div class="wrap">
+<h1>Bounce Bars</h1>
+<p class="sub">Rap a line every bar and land it on the word the ball hits.</p>
+
+<style>
+.machine{background:var(--body);border-radius:26px;padding:16px;box-shadow:0 2px 0 var(--padEdge),0 18px 40px -18px rgba(0,0,0,.45);border:1px solid var(--padEdge)}
+.hud{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px;padding:4px 6px 12px}
+.lbl{font-size:13px;color:var(--mute)}
+.now{font-weight:900;font-size:clamp(38px,11vw,64px);line-height:1;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.next{font-size:15px;color:var(--mute);margin-top:4px}
+.next b{color:var(--ink)}
+.count{font-weight:700;font-size:15px;text-align:right;white-space:nowrap}
+.stage{position:relative;height:calc(var(--R)*4 + 12px);overflow:hidden;border-radius:16px;background:light-dark(#ece6da,#1a1917);padding:0}
+.strip{position:absolute;left:8px;right:8px;top:0;will-change:transform}
+.row{position:absolute;left:0;right:0;height:var(--R);display:grid;gap:5px;padding:6px 0}
+.pad{border-radius:12px;background:var(--pad);box-shadow:inset 0 -4px 0 var(--padEdge);display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--mute);transition:opacity .3s}
+.pad.w{font-weight:900;font-size:clamp(16px,4.4vw,23px);line-height:1.05;text-align:center;color:#fff;background:var(--c);box-shadow:inset 0 -5px 0 rgba(0,0,0,.22);letter-spacing:-.01em;padding:0 4px;overflow:hidden;overflow-wrap:normal;hyphens:none}
+.row.n2 .pad.w{font-size:clamp(14px,3.6vw,20px)}.row.n3 .pad.w,.row.n4 .pad.w{font-size:clamp(13px,2.9vw,18px);padding:0 3px}
+.pad.o{background:transparent;box-shadow:inset 0 0 0 2px var(--pad)}
+.pad.x{color:var(--mute);background:transparent;box-shadow:inset 0 0 0 2px var(--pad);font-size:14px;font-weight:700}
+.row.past .pad{opacity:.35}
+.pad.hit{animation:hit .28s ease-out}
+@keyframes hit{0%{transform:scale(.92);filter:brightness(1.35)}100%{transform:none;filter:none}}
+.ball{position:absolute;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6d6 0 12%,#ffc24a 30%,#e88a12 100%);box-shadow:0 6px 10px -4px rgba(0,0,0,.45);z-index:3;pointer-events:none}
+.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(var(--fade) ,transparent 22%,transparent 80%,var(--fade));--fade:light-dark(#ece6da,#1a1917);z-index:2;opacity:.85}
+.idle{position:absolute;inset:0;display:grid;place-items:center;text-align:center;z-index:4;padding:20px;color:var(--mute);font-size:15px}
+.idle[hidden]{display:none}
+.idle strong{display:block;color:var(--ink);font-size:20px;font-weight:900;margin-bottom:4px}
+.play{margin-top:14px;width:100%;min-height:58px;border:0;border-radius:16px;background:var(--acc);color:#fff;font-weight:900;font-size:20px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2)}
+.play.on{background:var(--ink);color:var(--body)}
+</style>
+<div class="machine">
+  <div class="hud">
+    <div>
+      <div class="lbl">Land on</div>
+      <div class="now" id="now">ready</div>
+      <div class="next" id="next">Press play. You get one bar to count in.</div>
+    </div>
+    <div class="count" id="count"></div>
+  </div>
+  <div class="stage" id="stage">
+    <div class="strip" id="strip"></div>
+    <div class="ball" id="ball" hidden></div>
+    <div class="shade"></div>
+    <div class="idle" id="idle"><div><strong id="idleT">Flow on the bounce</strong><span id="idleS">The ball hops on every half beat. Say each word right as the ball lands on it.</span></div></div>
+  </div>
+  <button class="play" id="play">Play</button>
+</div>
+
+<style>
+.ctl{margin-top:22px;display:grid;gap:18px}
+.ctl h2{font-size:15px;font-weight:700;margin:0 0 8px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;background:var(--body);padding:5px;border-radius:14px;border:1px solid var(--padEdge)}
+.seg.g3,.seg.g4{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}.seg.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seg button{min-height:44px;border:0;border-radius:10px;background:transparent;font-weight:700;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--body)}
+.seg button:disabled{opacity:.5;cursor:default}
+.hint{font-size:14px;color:var(--mute);margin-top:6px}
+.bpm{display:flex;align-items:center;gap:14px;background:var(--body);padding:8px 14px;border-radius:14px;border:1px solid var(--padEdge)}
+.bpm output{font-weight:900;font-size:22px;width:3.2em;white-space:nowrap}
+input[type=range]{flex:1;accent-color:var(--acc);height:44px}
+@media(max-width:420px){.seg button{font-size:14px}.seg.g4 button{font-size:13px;padding:0 2px}}
+.own{margin-top:10px;display:grid;gap:10px;background:var(--body);padding:12px 14px;border-radius:14px;border:1px solid var(--padEdge)}
+.own[hidden]{display:none}
+.file{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.file label{min-height:44px;display:inline-grid;place-items:center;padding:0 16px;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;cursor:pointer}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.file input:focus-visible+label{outline:3px solid var(--acc);outline-offset:2px}
+.file span{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.offrow{display:flex;align-items:center;gap:12px;font-size:14px}
+.offrow output{font-weight:700;width:4em;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend span{display:flex;align-items:center;gap:6px}
+.lg{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--pad);box-shadow:inset 0 -2px 0 var(--padEdge)}
+.lg.off{width:8px}.lg.in{background:#2f6fde;box-shadow:none}
+.stats{font-size:14px;color:var(--mute);border-top:1px solid var(--padEdge);padding-top:14px}
+</style>
+<div class="ctl">
+  <div>
+    <h2>Beat</h2>
+    <div class="seg g4" id="beat">
+      <button data-v="boom">Boom bap</button><button data-v="lofi">Lo-fi</button><button data-v="trap">Trap</button><button data-v="drop">One drop</button><button data-v="dhall">Dancehall</button><button data-v="jungle">Ragga jungle</button><button data-v="steppa">Steppa</button><button data-v="own">Your beat</button>
+    </div>
+    <div class="hint" id="beatHint"></div>
+    <div class="own" id="own" hidden>
+      <div class="file"><input type="file" id="file" accept="audio/*"><label for="file">Choose audio file</label><span id="fname">No file yet. MP3 or WAV works best.</span></div>
+      <div class="offrow"><span>First beat at</span><input type="range" id="off" min="0" max="8" step="0.05" value="0" aria-label="Seconds until the first beat of your track"><output id="offOut">0.00 s</output></div>
+      <div class="hint" style="margin:0">Slide until the ball lands with the kick. Set Tempo to your beat's bpm so it stays in sync.</div>
+    </div>
+  </div>
+  <div>
+    <h2>Rhymes</h2>
+    <div class="seg" id="lang">
+      <button data-v="en">English</button><button data-v="it">Italiano</button>
+    </div>
+  </div>
+  <div>
+    <h2>Rhyme scheme</h2>
+    <div class="seg g3" id="scheme">
+      <button data-v="AAAA">AAAA</button><button data-v="AABB">AABB</button><button data-v="ABAB">ABAB</button><button data-v="ABBA">ABBA</button><button data-v="XAXA">XAXA</button><button data-v="FREE">Free</button>
+    </div>
+    <div class="hint" id="schemeHint"></div>
+  </div>
+  <div>
+    <h2>Flow pattern</h2>
+    <div class="seg g4" id="flow">
+      <button data-v="end">End</button><button data-v="build">Build</button><button data-v="stairs">Stairs</button><button data-v="dual">Dual</button><button data-v="sync">Syncopated</button><button data-v="ragga">Ragga</button><button data-v="pocket">Pocket</button><button data-v="random">Random</button>
+    </div>
+    <div class="hint" id="flowHint"></div>
+    <div class="legend"><span><i class="lg on"></i>beat</span><span><i class="lg off"></i>"and" between beats</span><span><i class="lg in"></i>internal rhyme</span></div>
+  </div>
+  <div>
+    <h2>Syllables</h2>
+    <div class="seg" id="syl">
+      <button data-v="single">Single</button><button data-v="multi">Multis</button>
+    </div>
+    <div class="hint" id="sylHint"></div>
+  </div>
+  <div>
+    <h2>Tempo</h2>
+    <div class="bpm"><output id="bpmOut">88 bpm</output><input type="range" id="bpm" min="60" max="160" step="1" value="88" aria-label="Tempo in beats per minute"></div>
+  </div>
+  <div>
+    <h2>Ball sync</h2>
+    <div class="bpm"><output id="calOut" style="font-size:18px;width:4.4em">0 ms</output><input type="range" id="cal" min="-150" max="400" step="10" value="0" aria-label="Ball delay in milliseconds"></div>
+    <div class="hint">Latency is corrected automatically. If the ball still lands before the drum (common with Bluetooth), slide right until they hit together.</div>
+  </div>
+  <div>
+    <h2>Session length</h2>
+    <div class="seg" id="bars">
+      <button data-v="8">8 bars</button><button data-v="16">16 bars</button><button data-v="32">32 bars</button>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+</div>
+</div>
+
+<script>
+{
+const IT=[
+ ["amore","cuore","fiore","dolore","colore","rumore","sapore","calore","motore","umore"],
+ ["vita","salita","partita","uscita","ferita","matita","infinita","finita","dita","gita"],
+ ["mare","dare","fare","stare","andare","cantare","amare","parlare","volare","sognare"],
+ ["città","libertà","verità","realtà","età","metà","novità","qualità","papà","già"],
+ ["mente","gente","niente","sente","presente","corrente","potente","ardente","ambiente","serpente"],
+ ["fuoco","gioco","poco","fioco","roco","loco"],
+ ["vento","momento","argento","talento","cemento","lento","contento","accento","evento","sento"],
+ ["cielo","velo","gelo","vangelo","pelo","stelo"],
+ ["rima","prima","cima","stima","clima","lima"],
+ ["testa","festa","resta","tempesta","protesta","questa","onesta","pesta"],
+ ["giorno","ritorno","forno","intorno","contorno","adorno","corno"],
+ ["mano","piano","lontano","strano","vano","umano","sano","grano","italiano","milano"],
+ ["voce","croce","veloce","feroce","foce","noce","atroce"],
+ ["luce","conduce","produce","riduce","seduce","traduce"],
+ ["parola","gola","sola","vola","consola","scuola","suola"],
+ ["ora","ancora","dimora","signora","aurora","sonora","allora"],
+ ["notte","botte","rotte","lotte","condotte","interrotte"],
+ ["sole","parole","vuole","scuole","viole","aiuole"],
+ ["strada","spada","contrada","rada","cada","vada"],
+ ["amico","dico","fico","antico","nemico","intrico"]
+];
+const EN=[
+ ["day","way","play","stay","say","pay","okay","display","weigh","today"],
+ ["night","light","right","fight","tight","bright","flight","sight","write","ignite"],
+ ["flow","go","show","know","slow","glow","below","though","throw","grow"],
+ ["beat","heat","street","feet","seat","repeat","complete","sweet","elite","defeat"],
+ ["game","name","fame","same","flame","claim","frame","aim","came","blame"],
+ ["time","rhyme","climb","prime","dime","chime","crime","mime","sublime","lime"],
+ ["cold","gold","bold","told","hold","old","fold","sold","controlled","rolled"],
+ ["real","feel","deal","steel","meal","wheel","seal","reveal","kneel","appeal"],
+ ["back","track","stack","black","attack","pack","crack","snack","stack","jack"],
+ ["high","sky","fly","try","why","supply","goodbye","reply","deny","ally"],
+ ["dream","team","stream","seem","beam","extreme","scheme","cream","gleam","theme"],
+ ["ground","sound","round","found","pound","bound","around","crowned","drowned","profound"],
+ ["fire","higher","wire","desire","entire","inspire","choir","buyer","flyer","tire"],
+ ["heart","start","art","part","apart","smart","chart","cart","dart","restart"],
+ ["free","me","see","three","key","degree","tree","sea","agree","guarantee"],
+ ["bars","stars","cars","scars","guitars","jars","ours","memoirs","avatars","cigars"],
+ ["king","ring","thing","bring","swing","sing","wing","spring","sting","everything"],
+ ["mind","find","kind","behind","grind","signed","blind","designed","rewind","aligned"],
+ ["money","funny","sunny","honey","bunny","runny"],
+ ["crowd","loud","proud","cloud","allowed","vowed","bowed","endowed"]
+];
+const MULTI_EN=[
+ ["ready","steady","heavy","already","confetti","spaghetti","petty","sweaty"],
+ ["pressure","measure","treasure","pleasure","fresher","lecture"],
+ ["nation","station","creation","vibration","sensation","foundation","generation","dedication"],
+ ["selecta","protect ya","direct ya","respect ya","connect ya","inspector","collector"],
+ ["riddim","with him","hit him","didn't","hidden","written","kitchen"],
+ ["dancehall","stand tall","man fall","grand ball","command all","can't stall"],
+ ["mystical","lyrical","miracle","spiritual","critical","physical","typical"],
+ ["gravity","capacity","audacity","tenacity","rapidity","vanity"],
+ ["golden","frozen","chosen","open","stolen","spoken","broken"],
+ ["sound clash","pound cash","down crash","round flash","crowd splash"],
+ ["mic in hand","stick to plans","big demands","quick advance","pick a stance","fix the land"],
+ ["rewind","the time","define","on line","sublime","my mind"],
+ ["bass line","fast time","last line","past prime","glass shine","grass climb"],
+ ["on fire","go higher","the choir","desire","inspire","entire"]
+];
+const MULTI_IT=[
+ ["destino","cammino","vicino","mattino","bambino","giardino","cuscino","cretino"],
+ ["emozione","canzone","stazione","passione","nazione","illusione","ragione","pressione"],
+ ["sentimento","movimento","firmamento","pentimento","tradimento","fallimento","cambiamento"],
+ ["battaglia","medaglia","muraglia","paglia","tovaglia","canaglia"],
+ ["selecta","perfetta","fretta","vendetta","maglietta","bicicletta","rimetta"],
+ ["la mia strada","ovunque vada","qualsiasi cosa accada","la spada","la contrada"],
+ ["sound system","sono in sistema","nessun problema","il mio tema","senza schema"],
+ ["microfono","il telefono","sinfonico","armonico","ironico","cronico"],
+ ["non mollo","il controllo","sul collo","rock and rollo"],
+ ["sopra il palco","di scatto","dritto al fatto","resto intatto","nessun ricatto","matto"],
+ ["leggendario","straordinario","vocabolario","itinerario","calendario","sipario"],
+ ["rivoluzione","generazione","vibrazione","dedizione","tradizione","soluzione"],
+ ["bella vita","mai finita","la salita","la partita","calamita"],
+ ["Roma","aroma","chioma","diploma","idioma"]
+];
+let FAM=EN;
+const COLORS=["#ff5a36","#159b92","#e9a21f","#6a5cf0"];
+const HINT={
+ scheme:{AAAA:"Same rhyme for four bars. Build a chain.",AABB:"Rhyme switches every two bars. Classic couplets.",ABAB:"Alternating rhymes. Hold two sounds in your head at once.",ABBA:"Enclosed: bars 1 and 4 rhyme, bars 2 and 3 rhyme.",XAXA:"Bars 1 and 3 are free setups, bars 2 and 4 rhyme. Setup, punchline.",FREE:"Random words, no rhyme given. You make them fit."},
+ flow:{end:"One word on beat 4, every bar. The foundation.",build:"Bar 1 lands on 4, bar 2 adds a hit on 2. Blank blank blank rhyme, blank rhyme blank rhyme.",stairs:"Every bar adds one more hit, from 1 up to 4. Builds pressure.",dual:"Two rhyme chains at once: beat 2 runs its own internal rhyme (blue), beat 4 follows the scheme.",sync:"Rhymes land on the \"and\" between beats, off the grid. Lean on the snare, then breathe.",ragga:"Three hits on beats 2, 3 and 4 with an internal pickup. Rapid fire, raggamuffin style.",pocket:"Hits on the and of 1, beat 3 and beat 4. Bouncy, stays in the pocket.",random:"A new placement every bar, sometimes off the beat. Read it and react."},
+ syl:{single:"One-syllable sounds: day, way, play.",multi:"Multisyllable rhymes: selecta, protect ya, direct ya."}
+};
+/* slots are 8th notes: 0,2,4,6 = beats 1-4, odd = the "and". E follows the rhyme scheme, I is an internal rhyme chain */
+const E="E",I="I";
+const FLOWS={
+ end:[[[6,E]],[[6,E]],[[6,E]],[[6,E]]],
+ build:[[[6,E]],[[2,E],[6,E]],[[6,E]],[[2,E],[6,E]]],
+ stairs:[[[6,E]],[[4,I],[6,E]],[[2,I],[4,I],[6,E]],[[0,I],[2,I],[4,I],[6,E]]],
+ dual:[[[2,I],[6,E]],[[2,I],[6,E]],[[2,I],[6,E]],[[2,I],[6,E]]],
+ sync:[[[5,E]],[[3,I],[5,E]],[[5,E]],[[1,I],[3,I],[5,E]]],
+ ragga:[[[2,E],[4,E],[6,E]],[[1,I],[4,E],[6,E]],[[2,E],[4,E],[6,E]],[[1,I],[3,I],[6,E]]],
+ pocket:[[[1,I],[4,E],[6,E]],[[1,I],[4,E],[6,E]],[[3,I],[6,E]],[[1,I],[4,E],[7,E]]]
+};
+const RAND=[[[6,E]],[[2,E],[6,E]],[[5,E]],[[3,I],[6,E]],[[1,I],[4,E],[6,E]],[[2,E],[4,E],[6,E]],[[3,E],[5,E]],[[4,I],[7,E]],[[2,I],[5,E]],[[0,I],[3,I],[6,E]]];
+const ICOL=["#2f6fde","#c2417a"];
+const $=id=>document.getElementById(id);
+const S={cal:0,scheme:"AABB",flow:"end",syl:"single",bpm:88,bars:16,sessions:0,total:0,lang:"en",beat:"boom",off:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem("bb-set")||"{}"))}catch(e){}
+if(S.mode){S.scheme=S.mode==="chain"?"AAAA":S.mode==="wild"?"FREE":"AABB";delete S.mode}
+if(S.beat==="own")S.beat="boom";
+if(S.hits){S.flow=S.hits==="int"?"build":S.hits==="tri"?"ragga":"end";delete S.hits}
+const save=()=>{try{localStorage.setItem("bb-set",JSON.stringify(S))}catch(e){}};
+
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const uniq=a=>[...new Set(a)];
+
+let rows=[],R=68,CX=[],running=false;
+function build(){
+  FAM=S.syl==="multi"?(S.lang==="it"?MULTI_IT:MULTI_EN):(S.lang==="it"?IT:EN);
+  const cnt=Array(8).fill(null);cnt[6]={w:"4 · go",c:"count"};
+  rows=[{count:true,cells:cnt}];
+  const order=shuf(FAM.map((f,i)=>i));let fi=0;
+  const queue=f=>{let q=[];return()=>{if(!q.length)q=shuf(uniq(FAM[f]));return q.pop()}};
+  const rnd=()=>{const f=FAM[Math.random()*FAM.length|0];return f[Math.random()*f.length|0]};
+  for(let block=0;rows.length-1<S.bars;block++){
+    const pat=S.scheme==="FREE"?"FFFF":S.scheme,map={};
+    const inn={next:queue(order[fi++%order.length]),c:ICOL[block%2]};
+    for(let b=0;b<4&&rows.length-1<S.bars;b++){
+      const L=pat[b],cells=Array(8).fill(null);
+      const hits=S.flow==="random"?RAND[Math.random()*RAND.length|0]:FLOWS[S.flow][b];
+      if(L!=="F"&&L!=="X"&&!map[L])map[L]={next:queue(order[fi++%order.length]),c:COLORS[(L==="A"?0:1)+(block%2)*2]};
+      hits.forEach(([slot,kind])=>{
+        if(L==="F")cells[slot]={w:rnd(),c:COLORS[(slot+b)%4]};
+        else if(kind===I)cells[slot]={w:inn.next(),c:inn.c};
+        else if(L==="X")cells[slot]={w:"free",c:"x"};
+        else cells[slot]={w:map[L].next(),c:map[L].c};
+      });
+      rows.push({cells,L});
+    }
+  }
+  const strip=$("strip");strip.innerHTML="";
+  rows.forEach((r,i)=>{
+    const el=document.createElement("div"),n=r.cells.filter(c=>c&&c.c!=="x").length;
+    el.className="row n"+n;el.style.top=(i*R+6)+"px";
+    el.style.gridTemplateColumns=r.cells.map((c,k)=>c?(n>2?"2fr":"2.4fr"):k%2?".38fr":".8fr").join(" ");
+    r.cells.forEach((c,k)=>{
+      const p=document.createElement("div");p.className="pad";
+      if(!c&&k%2)p.classList.add("o");
+      if(r.count&&!c&&k%2===0)p.textContent=k/2+1;
+      if(c){p.textContent=c.w;if(c.c==="x")p.classList.add("x");else{p.classList.add("w");if(c.c==="count"){p.style.setProperty("--c","var(--ink)");p.style.color="var(--body)"}else p.style.setProperty("--c",c.c)}}
+      el.appendChild(p);
+    });
+    strip.appendChild(el);
+  });
+  measure();
+}
+function measure(){
+  R=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--R"))||68;
+  const strip=$("strip"),off=strip.offsetLeft;
+  CX=[...strip.children].map(row=>[...row.children].map(p=>off+p.offsetLeft+p.offsetWidth/2));
+  strip.querySelectorAll(".pad.w").forEach(p=>{p.style.fontSize="";let fs=parseFloat(getComputedStyle(p).fontSize);
+    while(fs>11&&(p.scrollWidth>p.clientWidth+1||p.scrollHeight>p.clientHeight+1)){fs-=1;p.style.fontSize=fs+"px"}});
+}
+const words=r=>r.cells.filter(c=>c&&c.c!=="x"&&c.c!=="count").map(c=>c.w);
+
+/* ---------- audio ---------- */
+let ctx,master,noise,timer,raf,t0=0,bd=.68,nextT=0,step=0,total=0,lastB=-1;
+const hz=m=>440*Math.pow(2,(m-69)/12);
+const BASS=[45,41,36,43],CH=[[57,60,64,67],[53,57,60,64],[52,55,60,64],[55,59,62,65]];
+function env(g,t,a,d,peak){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d)}
+function kick(t){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.22);env(g,t,.004,.42,1);o.connect(g).connect(master);o.start(t);o.stop(t+.5)}
+function nz(t,f,type,d,v){const s=ctx.createBufferSource(),fl=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=noise;fl.type=type;fl.frequency.value=f;env(g,t,.002,d,v);s.connect(fl).connect(g);g.connect(master);if(SEND&&echo)g.connect(echo);s.start(t);s.stop(t+d+.05)}
+function snare(t){nz(t,1300,"highpass",.2,.55);const o=ctx.createOscillator(),g=ctx.createGain();o.type="triangle";o.frequency.value=190;env(g,t,.002,.1,.35);o.connect(g).connect(master);o.start(t);o.stop(t+.15)}
+function tone(t,m,d,v,type,cut){const o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();o.type=type;o.frequency.value=hz(m);f.type="lowpass";f.frequency.value=cut;env(g,t,.012,d,v);o.connect(f).connect(g);g.connect(master);if(SEND&&echo)g.connect(echo);o.start(t);o.stop(t+d+.05)}
+function click(t,hi){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=hi?1600:1100;env(g,t,.001,.05,.25);o.connect(g).connect(master);o.start(t);o.stop(t+.08)}
+let curve;
+function sub(t,m,d,from){/* 808: sine through a soft clipper so phone speakers can hear it */
+  if(!curve){curve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;curve[i]=Math.tanh(x*3.2)}}
+  const o=ctx.createOscillator(),ws=ctx.createWaveShaper(),g=ctx.createGain();
+  o.frequency.setValueAtTime(hz(from??m),t);if(from!=null)o.frequency.exponentialRampToValueAtTime(hz(m),t+.14);
+  ws.curve=curve;env(g,t,.005,d,.5);o.connect(ws).connect(g).connect(master);o.start(t);o.stop(t+d+.05)}
+function clap(t){[0,.011,.024].forEach((o,i)=>nz(t+o,1500,"bandpass",i<2?.03:.2,.7))}
+const LOFI_B=[41,40,38,36],LOFI_C=[[53,57,60,64],[52,55,59,62],[50,53,57,60],[48,52,55,59]];
+const TRAP_B=[33,33,29,31],TRAP_P=[[57,60,64],[57,60,64],[53,57,60],[55,59,62]],MEL=[[76,72,69,72],[76,72,77,76],[72,69,65,69],[74,71,67,71]];
+const SWING={boom:.16,lofi:.3,trap:0,drop:.22,dhall:0,jungle:0,steppa:0};
+const DROP_R=[33,31,29,31],DROP_C=[[57,60,64],[55,59,62],[53,57,60],[55,59,62]],DROP_BL=[[0,0,.6],[6,7,.35],[8,0,.45],[11,3,.3],[14,5,.35]];
+const DH_R=[40,40,43,38],DH_RIFF=[[0,0],[3,0],[6,12],[8,0],[10,3],[11,5],[14,7]];
+const JG_R=[33,33,36,31],JG_K=[0,2,10,11],JG_S=[4,7,9,12,13,15],JG_G=[7,9,13];
+const ST_R=[38,38,41,36],ST_C=[[62,65,69],[62,65,69],[65,69,72],[60,64,67]],ST_BL=[0,0,7,0,5,3,0,-2];
+let SEND=false,echo=null;
+function rim(t){nz(t,2600,"bandpass",.05,.5);tone(t,79,.03,.15,"sine",5000)}
+function siren(t,d){const o=ctx.createOscillator(),f=ctx.createBiquadFilter(),g=ctx.createGain();o.type="square";f.type="lowpass";f.frequency.value=2200;
+  o.frequency.setValueAtTime(650,t);const n=6;for(let i=1;i<=n;i++)o.frequency.linearRampToValueAtTime(i%2?1300:650,t+d*i/n);
+  env(g,t,.05,d,.045);o.connect(f).connect(g);g.connect(master);if(echo)g.connect(echo);o.start(t);o.stop(t+d+.1)}
+function sched(s,t){
+  if(S.beat==="own")return;
+  const e=s%16,bar=s/16|0;
+  if(e%4===2)t+=bd/2*SWING[S.beat];
+  if(bar===0){if(e%4===0)click(t,e===0);return}
+  const p=(bar-1)%4,st=S.beat;
+  if(st==="boom"){
+    if(e%2)return;
+    if(e===0||e===6||e===10)kick(t);
+    if(e===4||e===12)snare(t);
+    nz(t,7500,"highpass",.045,e%4?.09:.16);
+    if(e===0){tone(t,BASS[p],bd*1.5,.5,"triangle",500);CH[p].forEach(m=>tone(t,m,bd*3.4,.05,"triangle",1800))}
+    if(e===6)tone(t,BASS[p],bd*.4,.35,"triangle",500);
+    if(e===14&&p===3)tone(t,BASS[p]+2,bd*.3,.3,"triangle",500);
+  }else if(st==="lofi"){
+    if(Math.random()<.45)nz(t+Math.random()*bd/4,2500,"highpass",.004,.03+Math.random()*.06);
+    if(e%2)return;
+    if(e===0||e===6||(e===10&&p%2))kick(t);
+    if(e===4||e===12){nz(t,1900,"bandpass",.14,.35);tone(t,62,.06,.12,"triangle",900)}
+    nz(t,6000,"bandpass",.035,e%4?.04:.08);
+    if(e===0){tone(t,LOFI_B[p],bd*2.2,.42,"sine",300);LOFI_C[p].forEach((m,i)=>{tone(t+i*.012,m,bd*3.8,.06,"sine",2600);tone(t+i*.012,m+12,bd*1.2,.012,"triangle",2000)})}
+    if(e===10)tone(t,LOFI_B[p]+7,bd*.6,.3,"sine",300);
+  }else if(st==="trap"){
+    if(e===0){kick(t);sub(t,TRAP_B[p],bd*2.2);TRAP_P[p].forEach(m=>tone(t,m,bd*3.9,.025,"sawtooth",700))}
+    if(e===10){kick(t);sub(t,TRAP_B[p],bd*1.4,p%2?TRAP_B[p]+12:null)}
+    if(e===7&&p===2){kick(t);sub(t,TRAP_B[p],bd*.7)}
+    if(e===8)clap(t);
+    const roll=(p===1||p===3)&&e>=12;
+    if(e%2===0||roll)nz(t,8000,"highpass",.035,e%4?.08:.13);
+    if(roll&&e>=14)nz(t+bd/8,8000,"highpass",.03,.07);
+    const mi=[0,3,6,10].indexOf(e);if(mi>=0)tone(t,MEL[p][mi],.4,.07,"triangle",4200);
+  }else if(st==="drop"){
+    const r=DROP_R[p];
+    if(e===8){kick(t);SEND=true;rim(t);SEND=false}
+    if(e%2===0)nz(t,7000,"highpass",.03,e%4?.05:.08);
+    if(e===4||e===12){SEND=true;DROP_C[p].forEach(m=>{tone(t,m,.1,.06,"square",2400);tone(t,m+12,.08,.025,"triangle",3000)});SEND=false}
+    if(e%4===2)tone(t,DROP_C[p][0]-12,.12,.035,"triangle",1200);
+    DROP_BL.forEach(([s,iv,d])=>{if(e===s)sub(t,r+iv,bd*d)});
+  }else if(st==="dhall"){
+    const r=DH_R[p];
+    if(e%4===0)kick(t);
+    if(e===3||e===6||e===11||e===14){nz(t,1800,"highpass",.11,.42);tone(t,58,.05,.18,"triangle",900)}
+    if(e%2===0)nz(t,8000,"highpass",e%4===2?.1:.03,e%4===2?.09:.06);
+    DH_RIFF.forEach(([s,iv])=>{if(e===s)tone(t,r+iv,bd*.28,.2,"square",750)});
+    if(e===0)sub(t,r-12,bd*.9);
+    if(e===2||e===10)[0,3,7].forEach(m=>tone(t,r+24+m,.09,.035,"sawtooth",1600));
+    if((bar-1)%8===7&&e===8)siren(t,bd*2);
+  }else if(st==="jungle"){
+    const r=JG_R[p];
+    if(JG_K.includes(e))kick(t);
+    if(JG_S.includes(e)){nz(t,1600,"highpass",.12,JG_G.includes(e)?.18:.5);tone(t,56,.05,.2,"triangle",900)}
+    nz(t,9000,"highpass",.04,.05);
+    if(Math.random()<.25)nz(t+bd/8,1600,"highpass",.04,.1);
+    if(e===0){sub(t,r,bd*3.8);tone(t,r+12,bd*3.8,.05,"sawtooth",420);tone(t,r+12.13,bd*3.8,.05,"sawtooth",420)}
+    if(e===8&&p%2)sub(t,r+3,bd*1.8,r+15);
+    if((bar-1)%8===7&&e===8)siren(t,bd*2);
+  }else if(st==="steppa"){
+    const r=ST_R[p];
+    if(e%4===0)kick(t);
+    if(e%4===2)nz(t,7500,"highpass",.09,.08);
+    if(e===8){SEND=true;rim(t);SEND=false}
+    if(e===4||e===12){SEND=true;ST_C[p].forEach(m=>tone(t,m,.09,.05,"square",2000));SEND=false}
+    if(e%2===0)sub(t,r+ST_BL[e/2],bd*.42);
+    if(p===3&&e===14){SEND=true;tone(t,r+31,.18,.05,"sine",3000);SEND=false}
+  }
+}
+function tick(){while(nextT<ctx.currentTime+.12&&step<total){sched(step,nextT);step++;nextT+=bd/4}}
+let userBuf=null,src=null;
+
+/* ---------- loop ---------- */
+const ball=$("ball"),strip=$("strip");
+function frame(){
+  /* what you hear lags currentTime by the output latency (big on Bluetooth), so the ball follows the heard time */
+  const heard=ctx.currentTime-(ctx.outputLatency||0)-(ctx.baseLatency||0)-S.cal/1000;
+  const beat=(heard-t0)/bd;
+  if(beat>=rows.length*4){finish(true);return}
+  if(beat>=0){
+    /* the "and" of each beat is pushed late by the groove's swing, exactly as the drums are */
+    const bi=Math.floor(beat),u=beat-bi,sp=.5+(S.beat==="own"?0:SWING[S.beat])/2;
+    const b=bi*2+(u<sp?0:1),f=u<sp?u/sp:(u-sp)/(1-sp),bar=b>>3,k=b&7;
+    const q=k>=6?(k-6+f)/2:0,pos=bar+(q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2);
+    strip.style.transform=`translateY(${(1-pos)*R}px)`;
+    const cr=CX[bar]||CX[0],to=k<7?cr[k+1]:(CX[bar+1]||cr)[0];
+    const x=cr[k]+(to-cr[k])*f;
+    const y=(R+6+R/2-(pos-bar)*R+(k===7?f*R:0))-Math.sin(Math.PI*f)*R*(k%2?.5:.7);
+    const sq=f<.08?1-.25*(1-f/.08):1;
+    ball.style.transform=`translate(${x}px,${y}px) scale(${1/sq},${sq})`;
+    if(b!==lastB){
+      lastB=b;
+      const rowEl=strip.children[bar];
+      if(rowEl){const p=rowEl.children[k];p.classList.remove("hit");void p.offsetWidth;p.classList.add("hit")}
+      if(k===0){
+        [...strip.children].forEach((el,i)=>el.classList.toggle("past",i<bar));
+        const r=rows[bar],n=rows[bar+1];
+        const ws=words(r),nowTxt=r.count?"count in":ws.length?ws.join(" · "):"free bar";
+        $("now").textContent=nowTxt;$("now").style.fontSize=nowTxt.length>22?"26px":nowTxt.length>12?"34px":"";
+        const c0=r.cells.find(c=>c&&c.c!=="x"&&c.c!=="count");$("now").style.color=c0?c0.c:"";
+        $("next").innerHTML=n?`Next: <b></b>`:"Last bar, finish strong";
+        if(n)$("next").querySelector("b").textContent=words(n).join(" · ")||"free bar";
+        $("count").textContent=r.count?"":`Bar ${bar} / ${rows.length-1}`;
+      }
+    }
+  }
+  raf=requestAnimationFrame(frame);
+}
+function start(){
+  try{
+    ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+    ctx.resume();
+  }catch(e){$("idleS").textContent="Audio is not available in this browser.";return}
+  if(!noise){noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  master=ctx.createGain();master.gain.value=.8;master.connect(ctx.destination);
+  {const d=ctx.createDelay(2),fb=ctx.createGain(),lp=ctx.createBiquadFilter();d.delayTime.value=Math.min(1.9,60/S.bpm*.75);fb.gain.value=.45;lp.type="lowpass";lp.frequency.value=1800;
+   d.connect(lp).connect(fb).connect(d);lp.connect(master);echo=d}
+  if(S.beat==="own"&&!userBuf){$("idleT").textContent="Load your beat first";$("idleS").textContent="Pick an audio file under Beat, then press play.";return}
+  build();bd=60/S.bpm;total=rows.length*16;step=0;lastB=-1;
+  t0=ctx.currentTime+.15;nextT=t0;
+  if(S.beat==="own"){src=ctx.createBufferSource();src.buffer=userBuf;src.loop=true;src.loopStart=Math.min(S.off,userBuf.duration-.1);src.loopEnd=userBuf.duration;src.connect(master);src.start(t0,src.loopStart)}
+  running=true;lock(true);
+  $("idle").hidden=true;ball.hidden=false;
+  $("play").textContent="Stop";$("play").classList.add("on");
+  timer=setInterval(tick,25);tick();
+  raf=requestAnimationFrame(frame);
+}
+function finish(done){
+  running=false;clearInterval(timer);cancelAnimationFrame(raf);
+  if(src){try{src.stop(ctx.currentTime+.3)}catch(e){}src=null}
+  if(master){const m=master;m.gain.setTargetAtTime(0,ctx.currentTime,.03);setTimeout(()=>m.disconnect(),300)}
+  lock(false);ball.hidden=true;
+  $("play").textContent=done?"Run it again":"Play";$("play").classList.remove("on");
+  $("idle").hidden=false;
+  if(done){
+    S.sessions++;S.total+=rows.length-1;save();
+    $("idleT").textContent=`${rows.length-1} bars done`;
+    const nx={end:"Build",build:"Dual",dual:"Syncopated",stairs:"Pocket",sync:"Ragga",pocket:"Random",ragga:"Random"}[S.flow];$("idleS").textContent=nx?`Level up: try the ${nx} flow.`:S.syl==="single"?"Beast. Now try Multis.":"Respect, selecta. Push the tempo up 4 bpm.";
+  }else{$("idleT").textContent="Stopped";$("idleS").textContent="Press play to start a fresh set of words."}
+  $("now").textContent="ready";$("now").style.color="";$("next").textContent="Press play. You get one bar to count in.";$("count").textContent="";
+  stats();
+}
+function lock(on){document.querySelectorAll(".seg button,#bpm,#off,#file").forEach(b=>b.disabled=on)}
+
+/* ---------- controls ---------- */
+function seg(id,key,num){
+  const el=$(id);
+  const paint=()=>{[...el.children].forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v==String(S[key]))));if(HINT[key])$(key+"Hint").textContent=HINT[key][S[key]];if(id==="beat"){$("own").hidden=S.beat!=="own";$("beatHint").textContent=BEATHINT[S.beat]}};
+  el.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||running)return;S[key]=num?+b.dataset.v:b.dataset.v;save();paint();build()});
+  paint();
+}
+function stats(){$("stats").textContent=S.sessions?`You have played ${S.sessions} session${S.sessions>1?"s":""} and ${S.total} bars on this device.`:"Tip: say it out loud. Short lines are fine, just keep moving and land the word."}
+const BEATHINT={boom:"Dusty drums, walking bass, jazzy keys. Classic 90s.",lofi:"Lazy swing, warm keys and vinyl crackle. Try it slow, 72 to 80 bpm.",trap:"808 slides, hi-hat rolls, clap on beat 3. Push the tempo to 100+ for a half-time feel.",drop:"Roots reggae one drop: kick and rim on beat 3, offbeat skanks, dub echo. Try 70 to 80 bpm.",dhall:"90s raggamuffin riddim: dembow drums, bouncy square bass, sirens. Try 88 to 100 bpm.",jungle:"Ragga jungle: breakbeats at double speed over a deep sub. Rap half-time around 82 to 88 bpm.",steppa:"UK steppers dub: four on the floor, rolling bassline, echo everywhere. Try 70 to 76 bpm.",own:"Load any beat from your phone and set Tempo to its bpm."};
+seg("scheme","scheme");seg("flow","flow");seg("syl","syl");seg("bars","bars",true);seg("lang","lang");seg("beat","beat");
+const off=$("off");off.value=S.off;$("offOut").textContent=(+S.off).toFixed(2)+" s";
+off.addEventListener("input",()=>{S.off=+off.value;$("offOut").textContent=S.off.toFixed(2)+" s";save()});
+$("file").addEventListener("change",async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $("fname").textContent="Loading "+f.name+"...";
+  try{
+    ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+    const ab=await f.arrayBuffer();
+    userBuf=await new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
+    $("fname").textContent=f.name+" · "+Math.round(userBuf.duration)+" s";
+    off.max=Math.min(8,Math.floor(userBuf.duration));
+  }catch(err){userBuf=null;$("fname").textContent="Could not read that file. Try an MP3 or WAV."}
+});
+const bpm=$("bpm");bpm.value=S.bpm;$("bpmOut").textContent=S.bpm+" bpm";
+bpm.addEventListener("input",()=>{S.bpm=+bpm.value;$("bpmOut").textContent=S.bpm+" bpm";save()});
+const cal=$("cal");cal.value=S.cal;$("calOut").textContent=S.cal+" ms";
+cal.addEventListener("input",()=>{S.cal=+cal.value;$("calOut").textContent=S.cal+" ms";save()});
+$("play").addEventListener("click",()=>running?finish(false):start());
+if("serviceWorker" in navigator&&location.protocol==="https:"&&!location.hostname.endsWith("claude.ai")&&!location.hostname.includes("claudeusercontent")){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+const ro=new ResizeObserver(measure);ro.observe($("stage"));
+build();strip.style.transform=`translateY(${R}px)`;stats();
+}
+</script>
+</body>
+</html>
